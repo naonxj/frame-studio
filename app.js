@@ -1,0 +1,271 @@
+const $ = id => document.getElementById(id);
+
+const canvas = $("canvas");
+const ctx = canvas.getContext("2d");
+
+const state = {
+    image: null,
+    fileName: "",
+    text: "오늘의 순간",
+    fontSize: 72,
+    color: "#ffffff",
+    x: 50,
+    y: 80
+};
+
+const MAX_FILE_SIZE = 10 * 1024 * 1024;
+const MAX_PIXELS = 20000000;
+let uploadSequence = 0;
+
+function setStatus(message, type = "") {
+    $("status").textContent = message;
+    $("status").className = type;
+}
+
+function render() {
+    const w = canvas.width;
+    const h = canvas.height;
+
+    ctx.clearRect(0, 0, w, h);
+    ctx.fillStyle = "#33394f";
+    ctx.fillRect(0, 0, w, h);
+
+    if (state.image) {
+        const img = state.image;
+        const scale = Math.max(
+            w / img.width,
+            h / img.height
+        );
+
+        const dw = img.width * scale;
+        const dh = img.height * scale;
+
+        ctx.drawImage(
+            img,
+            (w - dw) / 2,
+            (h - dh) / 2,
+            dw,
+            dh
+        );
+    }
+
+    ctx.font = `bold ${state.fontSize}px Arial, sans-serif`;
+    ctx.fillStyle = state.color;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    ctx.shadowColor = "rgba(0,0,0,0.55)";
+    ctx.shadowBlur = 6;
+
+    const lines = state.text.split("\n");
+
+    lines.forEach((line, index) => {
+        ctx.fillText(
+            line,
+            w * state.x / 100,
+            h * state.y / 100 + index * state.fontSize * 1.2
+        );
+    });
+
+    ctx.shadowBlur = 0;
+}
+
+function detectFormat(bytes) {
+    const png = [137, 80, 78, 71, 13, 10, 26, 10];
+
+    if (png.every((value, i) => bytes[i] === value)) {
+        return "png";
+    }
+
+    if (
+        bytes[0] === 255 &&
+        bytes[1] === 216 &&
+        bytes[2] === 255
+    ) {
+        return "jpeg";
+    }
+
+    return null;
+}
+
+function readDimensions(bytes, format) {
+    const view = new DataView(bytes.buffer);
+
+    if (format === "png" && bytes.length >= 24) {
+        if (view.getUint32(12) !== 0x49484452) {
+            throw new Error("잘못된 PNG 헤더입니다.");
+        }
+        return [
+            view.getUint32(16),
+            view.getUint32(20)
+        ];
+    }
+
+    if (format === "jpeg") {
+        let i = 2;
+
+        while (i + 4 < bytes.length) {
+            if (bytes[i++] !== 255) break;
+
+            while (bytes[i] === 255) i++;
+
+            const marker = bytes[i++];
+
+            if (marker === 0xda || marker === 0xd9) break;
+            if (marker === 0x01 ||
+                (marker >= 0xd0 && marker <= 0xd7)) continue;
+
+            if (i + 2 > bytes.length) break;
+
+            const length = view.getUint16(i);
+
+            if (length < 2 || i + length > bytes.length) break;
+
+            const sof = [
+                0xc0, 0xc1, 0xc2, 0xc3,
+                0xc5, 0xc6, 0xc7, 0xc9,
+                0xca, 0xcb, 0xcd, 0xce, 0xcf
+            ];
+
+            if (sof.includes(marker) && length >= 8) {
+                return [
+                    view.getUint16(i + 5),
+                    view.getUint16(i + 3)
+                ];
+            }
+
+            i += length;
+        }
+    }
+
+    throw new Error("이미지 크기 정보를 확인할 수 없습니다.");
+}
+
+function validateDimensions(width, height) {
+    if (
+        width <= 0 ||
+        height <= 0 ||
+        width > 8192 ||
+        height > 8192 ||
+        width * height > MAX_PIXELS
+    ) {
+        throw new Error("허용된 이미지 해상도를 초과했습니다.");
+    }
+}
+
+async function loadImage(file, sequence) {
+    if (!file) return;
+
+    let decoded = null;
+
+    try {
+        if (file.size > MAX_FILE_SIZE) {
+            throw new Error("파일 용량이 10MB를 초과합니다.");
+        }
+
+        if (!/\.(png|jpe?g)$/i.test(file.name)) {
+            throw new Error(
+                "지원하지 않는 파일 형식입니다. PNG 또는 JPEG만 가능합니다."
+            );
+        }
+
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        const format = detectFormat(bytes);
+
+        if (!format) {
+            throw new Error("올바른 PNG 또는 JPEG 파일이 아닙니다.");
+        }
+
+        const expectedMime = format === "png"
+            ? "image/png" : "image/jpeg";
+
+        const expectedExtension = format === "png"
+            ? /\.png$/i : /\.jpe?g$/i;
+
+        if (!expectedExtension.test(file.name) ||
+            (file.type && file.type !== expectedMime)) {
+            throw new Error("파일 형식과 실제 이미지 데이터가 일치하지 않습니다.");
+        }
+
+        const [width, height] = readDimensions(bytes, format);
+        validateDimensions(width, height);
+
+        const blob = new Blob([bytes], {
+            type: expectedMime
+        });
+
+        try {
+            decoded = await createImageBitmap(blob);
+        } catch {
+            throw new Error("손상되었거나 읽을 수 없는 이미지입니다.");
+        }
+
+        validateDimensions(decoded.width, decoded.height);
+
+        if (sequence !== uploadSequence) return;
+
+        const oldImage = state.image;
+
+        state.image = decoded;
+        decoded = null;
+        state.fileName = file.name;
+
+        if (oldImage) oldImage.close();
+
+        $("fileName").textContent = file.name;
+
+        render();
+
+        setStatus(
+            "이미지를 정상적으로 불러왔습니다.",
+            "success"
+        );
+
+    } catch (error) {
+        if (sequence === uploadSequence) {
+            setStatus(
+                error.message + " 기존 작업은 유지됩니다.",
+                "error"
+            );
+        }
+    } finally {
+        if (decoded) decoded.close();
+    }
+}
+
+$("imageInput").addEventListener("change", async event => {
+    const file = event.target.files[0];
+
+    if (file) {
+        const sequence = ++uploadSequence;
+        await loadImage(file, sequence);
+    }
+
+    event.target.value = "";
+});
+
+function updateText() {
+    state.text = $("textInput").value;
+    state.fontSize = Number($("fontSize").value);
+    state.color = $("textColor").value;
+    state.x = Number($("posX").value);
+    state.y = Number($("posY").value);
+
+    $("sizeValue").textContent = state.fontSize;
+    $("xValue").textContent = state.x;
+    $("yValue").textContent = state.y;
+
+    render();
+}
+
+[
+    "textInput",
+    "fontSize",
+    "textColor",
+    "posX",
+    "posY"
+].forEach(id => {
+    $(id).addEventListener("input", updateText);
+});
+
+render();

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Frame Studio</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="app.js" defer></script>
+</head>
+<body>
+    <header>
+        <div>
+            <span class="brand">FRAME STUDIO</span>
+            <p>나만의 순간을 디자인하다.</p>
+        </div>
+        <span class="tag">IMAGE EDITOR</span>
+    </header>
+
+    <main class="workspace">
+        <aside class="panel">
+            <h2>이미지 편집</h2>
+            <label class="upload">
+                <strong>＋ 이미지 불러오기</strong>
+                <span>PNG, JPEG · 최대 10MB</span>
+                <input id="imageInput" type="file"
+                    accept="image/png,image/jpeg">
+            </label>
+
+            <p id="fileName">선택된 이미지 없음</p>
+            <div id="status" role="status" aria-live="polite">
+                이미지를 선택해 주세요.
+            </div>
+
+            <hr>
+
+            <h2>문구 편집</h2>
+
+            <label for="textInput">문구</label>
+            <textarea id="textInput" rows="3">오늘의 순간</textarea>
+
+            <label for="fontSize">문구 크기
+                <output id="sizeValue">72</output>px
+            </label>
+            <input id="fontSize" type="range"
+                min="16" max="180" value="72">
+
+            <label for="textColor">문구 색상</label>
+            <input id="textColor" type="color" value="#ffffff">
+
+            <label for="posX">가로 위치
+                <output id="xValue">50</output>%
+            </label>
+            <input id="posX" type="range"
+                min="0" max="100" value="50">
+
+            <label for="posY">세로 위치
+                <output id="yValue">80</output>%
+            </label>
+            <input id="posY" type="range"
+                min="0" max="100" value="80">
+        </aside>
+
+        <section class="panel preview">
+            <div class="preview-header">
+                <h2>실시간 미리보기</h2>
+                <span class="tag">1080 × 1080</span>
+            </div>
+            <div class="canvas-wrap">
+                <canvas id="canvas" width="1080" height="1080">
+                    Canvas를 지원하는 브라우저가 필요합니다.
+                </canvas>
+            </div>
+            <p class="hint">편집 내용이 실시간으로 반영됩니다.</p>
+        </section>
+    </main>
+
+    <footer>FRAME STUDIO · 모든 편집은 브라우저 내부에서 처리됩니다.</footer>
+</body>
+</html>
