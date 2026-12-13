@@ -210,3 +210,78 @@ footer {
         font-size: 18px;
     }
 }
+
+/* Card 2 - Ratio and download */
+
+.ratio-toolbar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 16px;
+}
+
+.ratio-group {
+    display: flex;
+    gap: 8px;
+}
+
+.ratio-btn,
+.download-btn {
+    padding: 10px 16px;
+    border: 1px solid #42465a;
+    border-radius: 8px;
+    background: #252840;
+    color: #e2e8f0;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+.ratio-btn:hover {
+    border-color: #818cf8;
+}
+
+.ratio-btn.active {
+    background: #6366f1;
+    border-color: #818cf8;
+    color: white;
+}
+
+.download-btn {
+    background: #6366f1;
+    border-color: #818cf8;
+    color: white;
+}
+
+.download-btn:hover {
+    background: #4f46e5;
+}
+
+.download-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#downloadStatus {
+    font-size: 12px;
+    color: #86efac;
+    overflow-wrap: anywhere;
+}
+
+#downloadStatus:empty {
+    display: none;
+}
+
+#downloadStatus.error {
+    color: #fca5a5;
+}
+
+.canvas-wrap canvas {
+    width: auto;
+    height: auto;
+    max-width: 100%;
+    max-height: 60vh;
+    object-fit: contain;
+    border-radius: 0;
+}

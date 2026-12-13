@@ -63,8 +63,24 @@
         <section class="panel preview">
             <div class="preview-header">
                 <h2>실시간 미리보기</h2>
-                <span class="tag">1080 × 1080</span>
+                <span id="resolution" class="tag">1080 × 1080</span>
             </div>
+            
+            <div class="ratio-toolbar">
+                <div class="ratio-group">
+                    <button type="button" class="ratio-btn active"
+                        data-ratio="1:1" aria-pressed="true">1:1</button>
+                    <button type="button" class="ratio-btn"
+                        data-ratio="4:5" aria-pressed="false">4:5</button>
+                    <button type="button" class="ratio-btn"
+                        data-ratio="9:16" aria-pressed="false">9:16</button>
+                </div>
+                <button type="button" id="downloadBtn"
+                    class="download-btn">↓ PNG 다운로드</button>
+            </div>
+            <p id="downloadStatus" role="status"
+                aria-live="polite"></p>
+
             <div class="canvas-wrap">
                 <canvas id="canvas" width="1080" height="1080">
                     Canvas를 지원하는 브라우저가 필요합니다.

@@ -269,3 +269,105 @@ function updateText() {
 });
 
 render();
+
+// Card 2 - Aspect ratio and PNG export
+
+const RATIOS = {
+    "1:1": { width: 1080, height: 1080 },
+    "4:5": { width: 1080, height: 1350 },
+    "9:16": { width: 1080, height: 1920 }
+};
+
+state.ratio = "1:1";
+
+function setRatio(ratio) {
+    if (!Object.hasOwn(RATIOS, ratio)) return;
+
+    const dimensions = RATIOS[ratio];
+
+    state.ratio = ratio;
+
+    canvas.width = dimensions.width;
+    canvas.height = dimensions.height;
+
+    $("resolution").textContent =
+        `${dimensions.width} × ${dimensions.height}`;
+
+    document.querySelectorAll(".ratio-btn")
+        .forEach(button => {
+            const active = button.dataset.ratio === ratio;
+
+            button.classList.toggle("active", active);
+            button.setAttribute("aria-pressed", String(active));
+        });
+
+    render();
+
+    $("downloadStatus").textContent = "";
+}
+
+document.querySelectorAll(".ratio-btn")
+    .forEach(button => {
+        button.addEventListener("click", () => {
+            setRatio(button.dataset.ratio);
+        });
+    });
+
+async function downloadPNG() {
+    const button = $("downloadBtn");
+    const status = $("downloadStatus");
+
+    button.disabled = true;
+    status.className = "";
+
+    try {
+        status.textContent = "이미지를 준비하고 있습니다.";
+
+        await document.fonts.ready;
+
+        render();
+
+        const width = canvas.width;
+        const height = canvas.height;
+
+        const filename =
+            `frame-studio-${state.ratio.replace(":", "x")}.png`;
+
+        const blob = await new Promise((resolve, reject) => {
+            canvas.toBlob(result => {
+                if (result) {
+                    resolve(result);
+                } else {
+                    reject(new Error("PNG 생성에 실패했습니다."));
+                }
+            }, "image/png");
+        });
+
+        const url = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = filename;
+
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        status.textContent =
+            `PNG 다운로드 요청 완료 · ${width} × ${height}`;
+
+    } catch (error) {
+        status.className = "error";
+        status.textContent =
+            `다운로드 실패: ${error.message} 기존 작업은 유지됩니다.`;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+$("downloadBtn").addEventListener("click", downloadPNG);
+
+document.fonts.ready.then(render);
