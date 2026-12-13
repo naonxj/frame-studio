@@ -3,3 +3,11 @@ node_modules/
 .env.*
 .DS_Store
 evidence/
+
+# Local test and evidence files
+evidence/
+tests/fixtures/
+.DS_Store
+.env
+.env.*
+node_modules/
