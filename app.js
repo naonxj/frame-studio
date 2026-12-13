@@ -479,3 +479,461 @@ async function downloadPNG() {
 $("downloadBtn").addEventListener("click", downloadPNG);
 
 document.fonts.ready.then(render);
+
+// Card 4 - Template CRUD
+
+document.addEventListener("DOMContentLoaded", () => {
+    const STORAGE_KEY = "frame-studio.templates.v1";
+
+    const nameInput =
+        document.getElementById("templateName");
+
+    const list =
+        document.getElementById("templateList");
+
+    const status =
+        document.getElementById("templateStatus");
+
+    let templates = [];
+    let storageReady = true;
+
+    function notify(message, error = false) {
+        status.textContent = message;
+        status.style.color =
+            error ? "#fca5a5" : "#86efac";
+    }
+
+    function readTemplates() {
+        try {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            const data = raw ? JSON.parse(raw) : [];
+
+            if (!Array.isArray(data)) {
+                throw new Error("잘못된 저장 데이터");
+            }
+
+            return data;
+        } catch (error) {
+            storageReady = false;
+            notify("저장 데이터를 읽을 수 없습니다.", true);
+            return [];
+        }
+    }
+
+    function persist(next) {
+        if (!storageReady) {
+            notify("저장 데이터 확인이 필요합니다.", true);
+            return false;
+        }
+
+        try {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(next)
+            );
+
+            templates = next;
+            renderTemplates();
+            return true;
+        } catch (error) {
+            notify(
+                "저장 실패: 기존 템플릿은 유지됩니다.",
+                true
+            );
+            return false;
+        }
+    }
+
+    function currentSettings() {
+        return {
+            text: state.text,
+            fontSize: state.fontSize,
+            color: state.color,
+            x: state.x,
+            y: state.y,
+            ratio: state.ratio
+        };
+    }
+
+    // CREATE
+    function createTemplate() {
+        const name = nameInput.value.trim();
+
+        if (!name || name.length > 40) {
+            notify("이름을 1~40자로 입력하세요.", true);
+            return;
+        }
+
+        const item = {
+            id: crypto.randomUUID(),
+            name,
+            ...currentSettings(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+
+        if (persist([...templates, item])) {
+            nameInput.value = "";
+            notify(`"${name}" 템플릿 저장 완료`);
+        }
+    }
+
+    // READ
+    function loadTemplate(id) {
+        const item = templates.find(t => t.id === id);
+        if (!item) return;
+
+        state.text = item.text;
+        state.fontSize = item.fontSize;
+        state.color = item.color;
+        state.x = item.x;
+        state.y = item.y;
+
+        const controls = {
+            textInput: item.text,
+            fontSize: item.fontSize,
+            textColor: item.color,
+            posX: item.x,
+            posY: item.y
+        };
+
+        for (const [key, value] of Object.entries(controls)) {
+            const el = document.getElementById(key);
+            el.value = value;
+            el.dispatchEvent(
+                new Event("input", { bubbles: true })
+            );
+        }
+
+        setRatio(item.ratio);
+        nameInput.value = item.name;
+
+        render();
+        notify(`"${item.name}" 불러오기 완료`);
+    }
+
+    // UPDATE
+    function updateTemplate(id) {
+        const old = templates.find(t => t.id === id);
+        if (!old) return;
+
+        const name = prompt(
+            "템플릿 이름을 입력하세요.",
+            old.name
+        );
+
+        if (name === null) return;
+
+        if (!name.trim() || name.trim().length > 40) {
+            notify("이름을 1~40자로 입력하세요.", true);
+            return;
+        }
+
+        const next = templates.map(t =>
+            t.id === id
+                ? {
+                    ...t,
+                    ...currentSettings(),
+                    name: name.trim(),
+                    updatedAt: new Date().toISOString()
+                }
+                : t
+        );
+
+        if (persist(next)) {
+            notify(`"${name.trim()}" 수정 완료`);
+        }
+    }
+
+    // DELETE
+    function deleteTemplate(id) {
+        const item = templates.find(t => t.id === id);
+        if (!item) return;
+
+        if (!confirm(`"${item.name}"을 삭제할까요?`)) {
+            return;
+        }
+
+        if (persist(templates.filter(t => t.id !== id))) {
+            notify(`"${item.name}" 삭제 완료`);
+        }
+    }
+
+    function renderTemplates() {
+        list.replaceChildren();
+
+        if (!templates.length) {
+            const empty = document.createElement("p");
+            empty.textContent = "저장된 템플릿이 없습니다.";
+            list.append(empty);
+            return;
+        }
+
+        for (const item of templates) {
+            const card = document.createElement("article");
+            card.className = "template-item";
+            card.dataset.id = item.id;
+
+            const title = document.createElement("h3");
+            title.textContent = item.name;
+
+            const meta = document.createElement("p");
+            meta.className = "template-meta";
+            meta.textContent =
+                `${item.ratio} · ${item.fontSize}px\n` +
+                `${item.text}`;
+
+            const actions = document.createElement("div");
+            actions.className = "template-actions";
+
+            const buttons = [
+                ["불러오기", () => loadTemplate(item.id)],
+                ["수정", () => updateTemplate(item.id)],
+                ["삭제", () => deleteTemplate(item.id)]
+            ];
+
+            for (const [label, handler] of buttons) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.textContent = label;
+                btn.addEventListener("click", handler);
+
+                if (label === "삭제") {
+                    btn.className = "delete-template";
+                }
+
+                actions.append(btn);
+            }
+
+            card.append(title, meta, actions);
+            list.append(card);
+        }
+    }
+
+
+    // Card 5 - JSON backup and restore
+
+    const jsonStatus =
+        document.getElementById("jsonStatus");
+
+    const jsonInput =
+        document.getElementById("importJsonInput");
+
+    function jsonNotify(message, error = false) {
+        jsonStatus.textContent = message;
+        jsonStatus.style.color =
+            error ? "#fca5a5" : "#86efac";
+    }
+
+    function validateBackup(data) {
+        if (
+            !data ||
+            data.version !== 1 ||
+            !Array.isArray(data.templates)
+        ) {
+            throw new Error("JSON 백업 구조가 올바르지 않습니다.");
+        }
+
+        if (data.templates.length > 100) {
+            throw new Error("템플릿은 최대 100개까지 가능합니다.");
+        }
+
+        const ids = new Set();
+
+        return data.templates.map((t, index) => {
+            const required = [
+                "id", "name", "text", "fontSize",
+                "color", "x", "y", "ratio",
+                "createdAt", "updatedAt"
+            ];
+
+            if (!t || typeof t !== "object") {
+                throw new Error(`${index + 1}번 데이터 오류`);
+            }
+
+            for (const key of required) {
+                if (!Object.hasOwn(t, key)) {
+                    throw new Error(
+                        `필수 필드 누락: ${key}`
+                    );
+                }
+            }
+
+            if (
+                typeof t.id !== "string" ||
+                !t.id.trim() ||
+                t.id.length > 100 ||
+                ids.has(t.id)
+            ) {
+                throw new Error("ID가 잘못되었거나 중복되었습니다.");
+            }
+
+            if (
+                typeof t.name !== "string" ||
+                !t.name.trim() ||
+                t.name.length > 40 ||
+                typeof t.text !== "string" ||
+                t.text.length > 20000
+            ) {
+                throw new Error("이름 또는 문구 형식 오류");
+            }
+
+            if (
+                !Number.isInteger(t.fontSize) ||
+                t.fontSize < 16 ||
+                t.fontSize > 180
+            ) {
+                throw new Error("문구 크기 범위 오류");
+            }
+
+            if (
+                typeof t.color !== "string" ||
+                !/^#[0-9a-fA-F]{6}$/.test(t.color)
+            ) {
+                throw new Error("색상 형식 오류");
+            }
+
+            if (
+                !Number.isFinite(t.x) ||
+                !Number.isFinite(t.y) ||
+                t.x < 0 || t.x > 100 ||
+                t.y < 0 || t.y > 100
+            ) {
+                throw new Error("문구 위치 범위 오류");
+            }
+
+            if (!["1:1", "4:5", "9:16"].includes(t.ratio)) {
+                throw new Error("지원하지 않는 화면비");
+            }
+
+            if (
+                typeof t.createdAt !== "string" ||
+                typeof t.updatedAt !== "string" ||
+                !Number.isFinite(Date.parse(t.createdAt)) ||
+                !Number.isFinite(Date.parse(t.updatedAt))
+            ) {
+                throw new Error("저장 시간 형식 오류");
+            }
+
+            ids.add(t.id);
+
+            return Object.fromEntries(
+                required.map(key => [key, t[key]])
+            );
+        });
+    }
+
+    function exportJSON() {
+        try {
+            if (!storageReady) {
+                throw new Error("저장 데이터를 확인하세요.");
+            }
+
+            const backup = {
+                version: 1,
+                exportedAt: new Date().toISOString(),
+                templates: validateBackup({
+                    version: 1,
+                    templates
+                })
+            };
+
+            const blob = new Blob(
+                [JSON.stringify(backup, null, 2)],
+                { type: "application/json" }
+            );
+
+            if (blob.size > 1024 * 1024) {
+                throw new Error("백업 파일이 1MB를 초과합니다.");
+            }
+
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+
+            link.href = url;
+            link.download = "frame-studio-templates.json";
+
+            document.body.append(link);
+            link.click();
+            link.remove();
+
+            setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+            jsonNotify(
+                `JSON 내보내기 완료: ${templates.length}개`
+            );
+        } catch (error) {
+            jsonNotify(`내보내기 실패: ${error.message}`, true);
+        }
+    }
+
+    async function importJSON(file) {
+        try {
+            if (!file) return;
+
+            if (!file.name.toLowerCase().endsWith(".json")) {
+                throw new Error("JSON 파일만 가져올 수 있습니다.");
+            }
+
+            if (file.size > 1024 * 1024) {
+                throw new Error("파일 용량이 1MB를 초과합니다.");
+            }
+
+            let data;
+
+            try {
+                data = JSON.parse(await file.text());
+            } catch {
+                throw new Error("JSON 문법 오류");
+            }
+
+            // Validate everything before saving
+            const validated = validateBackup(data);
+
+            if (!confirm(
+                `기존 템플릿을 ${validated.length}개의 ` +
+                "백업 템플릿으로 교체할까요?"
+            )) {
+                jsonNotify("가져오기가 취소되었습니다.");
+                return;
+            }
+
+            if (!persist(validated)) {
+                throw new Error("저장 실패");
+            }
+
+            jsonNotify(
+                `JSON 가져오기 완료: ${validated.length}개 복원`
+            );
+
+        } catch (error) {
+            jsonNotify(
+                `가져오기 실패: ${error.message}. ` +
+                "기존 데이터는 유지됩니다.",
+                true
+            );
+        } finally {
+            jsonInput.value = "";
+        }
+    }
+
+    document
+        .getElementById("exportJsonBtn")
+        .addEventListener("click", exportJSON);
+
+    document
+        .getElementById("importJsonBtn")
+        .addEventListener("click", () => jsonInput.click());
+
+    jsonInput.addEventListener("change", () => {
+        importJSON(jsonInput.files[0]);
+    });
+
+    templates = readTemplates();
+    renderTemplates();
+
+    document
+        .getElementById("saveTemplateBtn")
+        .addEventListener("click", createTemplate);
+});
+

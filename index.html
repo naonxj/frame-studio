@@ -91,5 +91,49 @@
     </main>
 
     <footer>FRAME STUDIO · 모든 편집은 브라우저 내부에서 처리됩니다.</footer>
+
+<section class="template-panel" id="templatePanel">
+    <h2>나만의 템플릿</h2>
+    <p class="template-description">
+        현재 편집 설정을 저장하고 다시 사용할 수 있습니다.
+    </p>
+
+    <label for="templateName">템플릿 이름</label>
+    <input
+        type="text"
+        id="templateName"
+        maxlength="40"
+        placeholder="템플릿 이름 입력"
+    >
+
+    <button type="button" id="saveTemplateBtn">
+        새 템플릿 저장
+    </button>
+
+    <p id="templateStatus" role="status"></p>
+
+    <div id="templateList"></div>
+<div class="json-panel">
+    <h3>템플릿 백업 및 복원</h3>
+    <p>JSON 파일로 템플릿을 백업하거나 복원할 수 있습니다.</p>
+
+    <div class="json-actions">
+        <button type="button" id="exportJsonBtn">
+            JSON 내보내기
+        </button>
+
+        <button type="button" id="importJsonBtn">
+            JSON 가져오기
+        </button>
+    </div>
+
+    <input type="file" id="importJsonInput"
+           accept=".json,application/json" hidden>
+
+    <p id="jsonStatus" role="status"></p>
+</div>
+
+</section>
+
 </body>
 </html>

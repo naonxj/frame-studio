@@ -285,3 +285,134 @@ footer {
     object-fit: contain;
     border-radius: 0;
 }
+
+/* Card 4 - Template management */
+
+.template-panel {
+    max-width: 1100px;
+    margin: 24px auto;
+    padding: 24px;
+    background: #171b2e;
+    border: 1px solid #373d58;
+    border-radius: 16px;
+    color: #ffffff;
+    box-sizing: border-box;
+}
+
+.template-description {
+    color: #aab1c5;
+    font-size: 14px;
+}
+
+#templateName {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 12px;
+    margin: 8px 0 12px;
+    background: #242940;
+    color: white;
+    border: 1px solid #50566d;
+    border-radius: 8px;
+}
+
+#saveTemplateBtn {
+    width: 100%;
+    padding: 12px;
+    background: #6366f1;
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+#templateStatus {
+    min-height: 20px;
+    font-size: 14px;
+}
+
+#templateList {
+    display: grid;
+    grid-template-columns:
+        repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+    gap: 12px;
+}
+
+.template-item {
+    background: #242940;
+    border: 1px solid #373d58;
+    padding: 16px;
+    border-radius: 12px;
+    overflow-wrap: anywhere;
+}
+
+.template-item h3 {
+    margin: 0 0 8px;
+}
+
+.template-meta {
+    color: #aab1c5;
+    font-size: 13px;
+    white-space: pre-wrap;
+}
+
+.template-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.template-actions button {
+    flex: 1;
+    padding: 8px;
+    background: #373d58;
+    color: white;
+    border: 1px solid #50566d;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.template-actions .delete-template {
+    color: #fca5a5;
+}
+
+
+/* Card 5 - JSON backup and restore */
+
+.json-panel {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid #373d58;
+}
+
+.json-panel p {
+    font-size: 14px;
+    color: #aab1c5;
+}
+
+.json-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.json-actions button {
+    flex: 1;
+    min-width: 140px;
+    padding: 12px;
+    background: #373d58;
+    color: white;
+    border: 1px solid #50566d;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.json-actions button:hover {
+    background: #4f46e5;
+}
+
+#jsonStatus {
+    min-height: 20px;
+    overflow-wrap: anywhere;
+}
+
