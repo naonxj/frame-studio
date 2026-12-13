@@ -22,6 +22,58 @@ function setStatus(message, type = "") {
     $("status").className = type;
 }
 
+
+// Card 3 - Safe text layout
+
+const FONT_FAMILY =
+    'Arial, "Apple SD Gothic Neo", "Malgun Gothic", ' +
+    '"Apple Color Emoji", "Segoe UI Emoji", sans-serif';
+
+function splitCharacters(text) {
+    if (typeof Intl.Segmenter === "function") {
+        const segmenter = new Intl.Segmenter("ko", {
+            granularity: "grapheme"
+        });
+
+        return Array.from(
+            segmenter.segment(text),
+            item => item.segment
+        );
+    }
+
+    return Array.from(text);
+}
+
+function wrapText(text, maxWidth) {
+    const lines = [];
+
+    for (const paragraph of text.split("\n")) {
+        let line = "";
+
+        for (const char of splitCharacters(paragraph)) {
+            const next = line + char;
+
+            if (
+                line &&
+                ctx.measureText(next).width > maxWidth
+            ) {
+                lines.push(line);
+                line = char;
+            } else {
+                line = next;
+            }
+        }
+
+        lines.push(line);
+    }
+
+    return lines;
+}
+
+function clamp(value, min, max) {
+    return Math.max(min, Math.min(max, value));
+}
+
 function render() {
     const w = canvas.width;
     const h = canvas.height;
@@ -30,8 +82,10 @@ function render() {
     ctx.fillStyle = "#33394f";
     ctx.fillRect(0, 0, w, h);
 
+    // Preserve the existing image cover behavior
     if (state.image) {
         const img = state.image;
+
         const scale = Math.max(
             w / img.width,
             h / img.height
@@ -49,7 +103,51 @@ function render() {
         );
     }
 
-    ctx.font = `bold ${state.fontSize}px Arial, sans-serif`;
+    // Empty text: image only
+    if (!state.text) return;
+
+    ctx.save();
+
+    const padding = 40;
+    const maxWidth = w - padding * 2;
+    const maxHeight = h - padding * 2;
+
+    let fontSize = state.fontSize;
+    let lines;
+    let lineHeight;
+    let blockHeight;
+    let blockWidth;
+
+    // Fit the complete text inside the canvas
+    while (true) {
+        ctx.font = `bold ${fontSize}px ${FONT_FAMILY}`;
+
+        lines = wrapText(state.text, maxWidth);
+
+        lineHeight = fontSize * 1.25;
+        blockHeight = lines.length * lineHeight;
+
+        blockWidth = lines.reduce(
+            (max, line) => Math.max(
+                max,
+                ctx.measureText(line).width
+            ),
+            0
+        );
+
+        if (
+            blockHeight <= maxHeight &&
+            blockWidth <= maxWidth
+        ) break;
+
+        if (fontSize <= 1) break;
+
+        fontSize = Math.max(
+            1,
+            Math.floor(fontSize * 0.9)
+        );
+    }
+
     ctx.fillStyle = state.color;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -57,17 +155,27 @@ function render() {
     ctx.shadowColor = "rgba(0,0,0,0.55)";
     ctx.shadowBlur = 6;
 
-    const lines = state.text.split("\n");
+    const x = clamp(
+        w * state.x / 100,
+        padding + blockWidth / 2,
+        w - padding - blockWidth / 2
+    );
+
+    const firstY = clamp(
+        h * state.y / 100,
+        padding + lineHeight / 2,
+        h - padding - blockHeight + lineHeight / 2
+    );
 
     lines.forEach((line, index) => {
         ctx.fillText(
             line,
-            w * state.x / 100,
-            h * state.y / 100 + index * state.fontSize * 1.2
+            x,
+            firstY + index * lineHeight
         );
     });
 
-    ctx.shadowBlur = 0;
+    ctx.restore();
 }
 
 function detectFormat(bytes) {
